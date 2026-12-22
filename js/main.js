@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {OrbitControls} from './../vendor/OrbitControls.js';
 import {t,lang,setLang,translatePage,LANGS} from './i18n.js';
 
-const $=i=>document.getElementById(i), V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const $=i=>document.getElementById(i),lab=i=>$(i).querySelector('span'),pick=e=>e.target.closest('button')?.dataset||{}, V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), mix=(a,b,t)=>a+(b-a)*t;
 const sstep=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -14,7 +14,7 @@ const PETALS='assets/petalos.jpg';
 const KEY='allamanda-v3';
 const S={bloom:.86,growth:.95,abund:.7,lush:.9,wind:calm?0:.3,support:'arco',seed:7,
   petal:'#d4668f',throat:'#5a1030',edge:'#a63d8c',glow:'#e493b4',vein:.5,photo:1,four:.35,dew:.4,cloud:.8,leaf:'#35501f',
-  env:'jardin',hour:13,az:28,power:1,temp:0,fill:1,spot:0,blur:.5};
+  env:'jardin',mood:'13',hour:13,az:28,power:1,temp:0,fill:1,spot:0,blur:.5};
 try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');Object.assign(S,o)}catch{}
 let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}},300)};
 
@@ -31,7 +31,7 @@ Object.assign(ctl,{enableDamping:true,dampingFactor:.07,minDistance:.13,maxDista
 
 const U={uT:{value:0},uG:{value:1},uB:{value:1},uAb:{value:1},uLush:{value:1},uWind:{value:0},
   uPetal:{value:new THREE.Color()},uThroat:{value:new THREE.Color()},uLeaf:{value:new THREE.Color()},uEdge:{value:new THREE.Color()},uGlow:{value:new THREE.Color()},
-  uVein:{value:0},uTex:{value:0},tPet:{value:null},uFour:{value:0},uDew:{value:0},uPhoto:{value:0},uView:{value:new THREE.Vector2(0,1)}};
+  uVein:{value:0},uTex:{value:0},tPet:{value:null},uFour:{value:0},uDew:{value:0},uPhoto:{value:0},uSeed:{value:0},uView:{value:new THREE.Vector2(0,1)}};
 
 /* ───────── texturas procedurales ───────── */
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -153,11 +153,13 @@ const TRANS=THREE.ShaderChunk.lights_physical_pars_fragment.replace(
   'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );',
   `reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );
    float bk=pow(saturate(dot(-geometryNormal,directLight.direction)*.8+.2),1.3);
-   reflectedLight.directDiffuse += bk*directLight.color*vTrans*RECIPROCAL_PI;`);
+   float fwd=pow(saturate(dot(geometryViewDir,-directLight.direction)),4.);
+   reflectedLight.directDiffuse += bk*directLight.color*mix(vTrans,pow(max(vTrans,vec3(0.)),vec3(1.25))*(1.15+2.2*fwd),uPhoto)*RECIPROCAL_PI;`);
 
 const DEW='float mH=0.,mA=0.,tIn=.35;uniform sampler2D tPet;uniform float uTex;';
+const passP={value:0},passL={value:0}; // luz que atraviesa pétalos y hojas en el canal de color de la muestra
 function plantMat(opts,head,calc,varyings,fragHead,fragColor,trans,UU=U){
-  const m=new THREE.MeshPhysicalMaterial({side:THREE.DoubleSide,...opts});
+  const{pass,...look}=opts,m=new THREE.MeshPhysicalMaterial({side:THREE.DoubleSide,...look});
   m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,UU);
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\n'+COMMON+head)
       .replace('#include <beginnormal_vertex>',calc+varyings+'\nvec3 objectNormal=nT;')
@@ -173,10 +175,13 @@ function plantMat(opts,head,calc,varyings,fragHead,fragColor,trans,UU=U){
   const d=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide});
   d.onBeforeCompile=sh=>{Object.assign(sh.uniforms,UU);
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\n'+COMMON+head).replace('#include <begin_vertex>',calc+'\nvec3 transformed=pT;')};
+  // en modo foto, pétalos y hojas dejan pasar parte de la luz: se perfora la sombra al azar en cada muestra y el promedio la tiñe
+  if(trans){const compile=d.onBeforeCompile;d.onBeforeCompile=sh=>{compile(sh);sh.uniforms.uPass=opts.pass;
+    sh.fragmentShader='uniform float uPass,uSeed;\n'+sh.fragmentShader.replace('void main() {','void main() {\n if(uPass>0.){vec3 q=fract(vec3(gl_FragCoord.xy,gl_FragCoord.z*9173.)*vec3(.1031,.1030,.0973)+uSeed);q+=dot(q,q.yzx+33.33);if(fract((q.x+q.y)*q.z)<uPass)discard;}')}}
   d.customProgramCacheKey=()=>'d'+head;
   m.userData.depth=d;return m}
 
-let LEAF_FH,LEAF_F;const matLeaf=plantMat({map:leafMap,bumpMap:leafBump,bumpScale:1.1,roughness:.31,specularIntensity:.85},LEAF_V,LEAF_C,'vI=iB;vI.x=mix(1.,iB.x,uG*uG);vAge=clamp((uG-iA.x)/.32,0.,1.);',
+let LEAF_FH,LEAF_F;const matLeaf=plantMat({pass:passL,map:leafMap,bumpMap:leafBump,bumpScale:1.1,roughness:.31,specularIntensity:.85},LEAF_V,LEAF_C,'vI=iB;vI.x=mix(1.,iB.x,uG*uG);vAge=clamp((uG-iA.x)/.32,0.,1.);',
 LEAF_FH=`varying vec4 vI;varying float vAge;`,LEAF_F=`
  vec3 base=uLeaf*(.72+.6*vI.y);
  base=mix(base*vec3(1.6,1.55,1.)+vec3(.035,.05,.0),base,smoothstep(.0,.75,vAge));
@@ -186,7 +191,7 @@ LEAF_FH=`varying vec4 vI;varying float vAge;`,LEAF_F=`
  if(!gl_FrontFacing)col=mix(col,vec3(dot(col,vec3(.4)))*vec3(.9,1.15,.7),.35)*1.25;
  diffuseColor.rgb=col*mix(.42,1.,max(vI.x,uPhoto));
  vTrans=(base*vec3(1.35,1.5,.42)+vec3(.012,.024,0.))*(.5+tx)*vI.x;`,true);
-const matFlower=plantMat({roughness:.62,specularIntensity:.38,sheen:.18,sheenRoughness:.5,sheenColor:new THREE.Color('#fff6d8')},FLOWER_V,FLOWER_C,'vI=iB;vI.x=mix(1.,iB.x,uG*uG);vF=vec4(s,v,aK.x,b);vK=aK.y;',
+const matFlower=plantMat({pass:passP,roughness:.62,specularIntensity:.38,sheen:.18,sheenRoughness:.5,sheenColor:new THREE.Color('#fff6d8')},FLOWER_V,FLOWER_C,'vI=iB;vI.x=mix(1.,iB.x,uG*uG);vF=vec4(s,v,aK.x,b);vK=aK.y;',
 `varying vec4 vI;varying vec4 vF;varying float vOv;varying float vK;
  float ss(float a,float b,float x){x=clamp((x-a)/(b-a),0.,1.);return x*x*(3.-2.*x);}
  float h1(float n){return fract(sin(n*91.7)*43758.5);}
@@ -251,6 +256,8 @@ function base(list){const o={p:[],u:[],k:[],i:[]};list.forEach(a=>grid(...a,o));
   g.setAttribute('position',new THREE.Float32BufferAttribute(o.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(new Float32Array(o.p.length),3));
   g.setAttribute('uv',new THREE.Float32BufferAttribute(o.u,2));g.setAttribute('aK',new THREE.Float32BufferAttribute(o.k,2));g.setIndex(o.i);return g}
 const leafParts=[[4,lite?9:15,0,0]], P5=[0,1,2,3,4], flowerParts=[...P5.map(k=>[lite?8:11,lite?24:34,0,k]),...P5.map(k=>[2,5,1,k]),[6,1,2,0],...P5.map(k=>[1,2,3,k])];
+const leafHi=[[4,24,0,0]],flowerHi=[...P5.map(k=>[17,48,0,k]),...P5.map(k=>[4,9,1,k]),[10,2,2,0],...P5.map(k=>[2,5,3,k])];
+function fine(g,parts){const h=base(parts);for(const k of['iPos','iQ','iA','iB'])h.setAttribute(k,g.attributes[k]);h.instanceCount=g.instanceCount;return h}
 function inst(parts,d){const g=base(parts);g.setAttribute('iPos',new THREE.InstancedBufferAttribute(new Float32Array(d.pos),3));
   g.setAttribute('iQ',new THREE.InstancedBufferAttribute(new Float32Array(d.q),4));g.setAttribute('iA',new THREE.InstancedBufferAttribute(new Float32Array(d.a),4));
   g.setAttribute('iB',new THREE.InstancedBufferAttribute(new Float32Array(d.b),4));g.instanceCount=d.pos.length/3;return g}
@@ -397,8 +404,9 @@ function sow(){
      const e=i/3*4;o.b[e]=clamp(.1+1.25*sum/w)*(.8+.2*o.b[e])}}
   const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(T.p,3));sg.setAttribute('normal',new THREE.Float32BufferAttribute(T.n,3));
   sg.setAttribute('aN',new THREE.Float32BufferAttribute(T.n,3));sg.setAttribute('aS',new THREE.Float32BufferAttribute(T.s,3));sg.setIndex(T.i);
-  for(const[g,m]of[[sg,matStem],[inst(leafParts,L),matLeaf],[inst(flowerParts,F),matFlower]]){const o=new THREE.Mesh(g,m);o.customDepthMaterial=m.userData.depth;o.castShadow=o.receiveShadow=true;o.frustumCulled=false;root.add(o)}
-  scene.add(root);dropKey='';plant={L,F,root,flowers,c:sup.c,d:sup.d,maxLen}}
+  const lod=[];
+  for(const[g,m,hi]of[[sg,matStem],[inst(leafParts,L),matLeaf,leafHi],[inst(flowerParts,F),matFlower,flowerHi]]){const o=new THREE.Mesh(g,m);if(hi)lod.push({o,g,hi,fine:null});o.customDepthMaterial=m.userData.depth;o.castShadow=o.receiveShadow=true;o.frustumCulled=false;root.add(o)}
+  scene.add(root);dropKey='';plant={L,F,lod,root,flowers,c:sup.c,d:sup.d,maxLen}}
 
 dropF.material=dropMat(FLOWER_V,FLOWER_C.replace('vOv=gOv;',''),'uPetal');dropL.material=dropMat(LEAF_V,LEAF_C,'uLeaf*1.6');for(const m of[dropF,dropL]){m.frustumCulled=false;m.renderOrder=3;scene.add(m)}
 
@@ -460,9 +468,9 @@ const lawn=new THREE.Mesh(new THREE.CircleGeometry(16,72).rotateX(-Math.PI/2),ne
 const garden=new THREE.Group();garden.add(patio,lawn);scene.add(garden);
 const U2={...U,uG:{value:1},uLush:{value:1},uDew:{value:0},uLeaf:{value:new THREE.Color('#40562a')}},U3={...U2,uLeaf:{value:new THREE.Color('#5f7234')}};
 const BACK='gs*=step(dot(normalize(iPos.xz),uView),.2);float s=position.x';
-const bgLeaf=UU=>plantMat({map:leafMap,roughness:.42,specularIntensity:.6},LEAF_V+'//fondo\n',LEAF_C.replace('float s=position.x',BACK),'vI=iB;vAge=1.;',LEAF_FH,LEAF_F,true,UU);
+const bgLeaf=UU=>plantMat({pass:{value:0},map:leafMap,roughness:.42,specularIntensity:.6},LEAF_V+'//fondo\n',LEAF_C.replace('float s=position.x',BACK),'vI=iB;vAge=1.;',LEAF_FH,LEAF_F,true,UU);
 const GRASS=`attribute vec3 iPos;attribute vec4 iQ,iA,iB;varying vec4 vI;varying float vH;`;
-const grassM=plantMat({roughness:.6,specularIntensity:.4},GRASS,`
+const grassM=plantMat({pass:{value:0},roughness:.6,specularIntensity:.4},GRASS,`
  float v=position.y,H=iA.x,a=iA.y;vec2 dq=vec2(cos(a),sin(a));float ln=iA.z*v*v+uWind*.25*v*v*sin(uT*1.6+iPos.x*1.4+iPos.z*.9+iA.w);
  float wd=.0052*(1.-v*v*.92)*(1.+.25*max(length(iPos.xz)-3.,0.));
  vec3 pT=iPos+vec3(dq.x*ln*H-dq.y*position.x*wd,H*v*(1.-.3*iA.z*v),dq.y*ln*H+dq.x*position.x*wd);
@@ -478,7 +486,7 @@ const grassM=plantMat({roughness:.6,specularIntensity:.4},GRASS,`
     const O=n.clone().add(V(r()-.5,r()-.35,r()-.5).multiplyScalar(1.2)).normalize(),Y=UP.clone().addScaledVector(n,.3);Y.addScaledVector(O,-Y.dot(O)).normalize();const Z=O.clone().negate();Q.setFromRotationMatrix(M.makeBasis(Y.clone().cross(Z),Y,Z));
     B.pos.push(cx+n.x*w*D*bump,Math.max(.03,h*.42+n.y*h*.6*D*bump),cz+n.z*w*D*bump);B.q.push(Q.x,Q.y,Q.z,Q.w);B.a.push(-1,ls*(.7+r()*.6),.6,0);B.b.push(clamp(.12+D**5*.9*(.55+.45*y)),clamp(tone+r()*.5,0,.9),r(),.5+r()*.8)}}
   const o=new THREE.Mesh(inst([[2,5,0,0]],B),bgLeaf(kind?U3:U2));o.frustumCulled=false;garden.add(o)}}
-const C3=(r,g,b)=>new THREE.Color(r,g,b), key=V(0,1,0);let envDirty=0,sunR=.03;const photo={on:false,n:0},shC=V(0,1,0);let shH=2;
+const C3=(r,g,b)=>new THREE.Color(r,g,b), key=V(0,1,0);let envDirty=0,sunR=.03;const sunC=new THREE.Color();const photo={on:false,n:0},shC=V(0,1,0);let shH=2;
 function light(){
   const el=76*Math.sin(Math.PI*(S.hour-6)/12.4),night=el<-3,E=THREE.MathUtils.degToRad(night?48:Math.max(el,2.5)),A=THREE.MathUtils.degToRad(S.az+(night?0:(S.hour-12)*7));
   key.set(Math.sin(A)*Math.cos(E),Math.sin(E),Math.cos(A)*Math.cos(E));
@@ -486,7 +494,7 @@ function light(){
   const sc=night?C3(.45,.6,1):C3(1,.95,.86).lerp(C3(1,.5,.2),low*.85);sc.r*=1+.22*t;sc.b*=1-.45*t;sc.g*=1-.04*Math.abs(t);
   const pw=(night?.42*sstep(-3,-14,el):mix(2.0,3.5,sstep(0,30,el))*sstep(-3,3,el))*S.power;
   const cl=S.env==='estudio'?0:S.cloud;sc.lerp(C3(1,.98,.96),cl*.7*(night?0:1));
-  sun.color.copy(sc);sun.intensity=pw*(S.env==='estudio'?.85:mix(1,.2,cl*cl));sun.shadow.radius=mix(2,6,cl);sunR=mix(.022,.2,cl*cl);
+  sun.color.copy(sc);sunC.copy(sc);sun.intensity=pw*(S.env==='estudio'?.85:mix(1,.2,cl*cl));sun.shadow.radius=mix(2,6,cl);sunR=mix(.022,.2,cl*cl);
   D.uSun.value.copy(key);D.uSunC.value.copy(sc).multiplyScalar(pw/2.9*mix(1,.3,cl));D.uDay.value=day;D.uStudio.value=S.env==='estudio'?1:0;
   const dusk=day*low;
   D.uZen.value.copy(C3(.012,.02,.05)).lerp(C3(.16,.34,.72),day).lerp(C3(.17,.21,.42),dusk*.75);
@@ -521,15 +529,29 @@ function close(){const cd=camera.position.clone().sub(ctl.target).normalize();le
     for(let j=0;j<Lp.length;j+=3){if(La[j/3*4+3]>S.lush)continue;o.set(Lp[j],Lp[j+1],Lp[j+2]).sub(c);const t=o.dot(d);if(t>.02&&t<n+.1&&o.addScaledVector(d,-t).lengthSq()<(.095+t*.1)**2)hit++}
     const q=sc-hit*.35;if(q>best){best=q;bi=i}}
   if(bi<0){say(t('noFlowers'));return}
-  last=bi;const view=shot(plant.flowers[bi],cd);go(view.p,view.c);if(!photo.on)foto(true);else photo.n=0}
-let sayT;function say(text){const m=$('msg');m.textContent=text;m.style.cssText='display:block;top:16px;left:16px;margin:0;padding:12px 16px;background:#0d0e0af2;border-radius:8px;font-size:15px';if(W<=640)m.style.top='60px';clearTimeout(sayT);sayT=setTimeout(()=>m.style.display='none',3500)}
+  last=bi;const view=shot(plant.flowers[bi],cd);go(view.p,view.c);photo.n=0}
+/* Contraluz: de cerca, busca la flor y el sol que mejor atraviesan los pétalos sin que la planta los tape, y mira un poco desde abajo para tener cielo detrás */
+const wrap=a=>Math.round(((a+180)%360+360)%360-180),deg=180/Math.PI;
+function backlight(){const cd=camera.position.clone().sub(ctl.target),far=cd.length()>1.7;cd.normalize();
+  const simple=()=>{S.hour=16.8;S.az=wrap(Math.atan2(cd.x,cd.z)*deg+155-(S.hour-12)*7)};
+  if(far){simple();return}
+  const mid=plant.L.mid,LA=plant.L.a,o=V(0,0,0),hits=(c,d,w,max)=>{let n=0;for(let j=0;j<mid.length;j+=3){if(LA[j/3*4+3]>S.lush)continue;o.set(mid[j],mid[j+1],mid[j+2]).sub(c);const t=o.dot(d);if(t>.03&&o.addScaledVector(d,-t).lengthSq()<w*w&&++n>=max)return n}return n};
+  let best=-99,pick=null;
+  plant.flowers.forEach((f,i)=>{if(f.late>.45||f.birth+.05>S.growth||f.rank>S.abund||f.p.y<.9)return;
+    for(const side of[-.7,0,.7]){const v=V(f.dir.x,0,f.dir.z);if(v.lengthSq()<.05)continue;v.normalize().applyAxisAngle(UP,side);v.y=-.32+Math.max(0,f.dir.y)*.35;v.normalize();if(v.dot(f.dir)<.45)continue;
+      const c=f.p.clone().addScaledVector(f.dir,.08),front=hits(c,v,.09,4);if(front>2)continue;const back=hits(c,v.clone().negate(),.11,9);
+      for(const h of[8.2,9.4,15,16,16.8])for(let a=0;a<360;a+=20){const E=76*Math.sin(Math.PI*(h-6)/12.4)/deg,A=a/deg,d=V(Math.sin(A)*Math.cos(E),Math.sin(E),Math.cos(A)*Math.cos(E)),k=-d.dot(f.dir);
+        if(k<.12||d.dot(v)>-.05)continue;const q=k*1.6-front*.5-back*.12+(i===last?.4:0);if(q<best)continue;const z=q-hits(c,d,.065,6)*.45;if(z>best){best=z;pick={i,v,c,h,a}}}}});
+  if(!pick){simple();return}
+  last=pick.i;S.hour=pick.h;S.az=wrap(pick.a-(pick.h-12)*7);go(pick.c.clone().addScaledVector(pick.v,W<=640?.6:.36),pick.c);photo.n=0}
+let sayT;function say(text){const m=$('msg');m.textContent=text;m.style.cssText='display:block;top:16px;left:16px;margin:0;padding:12px 16px;background:#0d0e0af2;border-radius:8px;font-size:14px';if(W<=640)m.style.top='60px';clearTimeout(sayT);sayT=setTimeout(()=>m.style.display='none',3500)}
 
 /* ───────── revelado: lente, tono, viñeta y grano ───────── */
 const rt=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:4,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,depthTexture:new THREE.DepthTexture(4,4)});
-const P={tC:{value:rt.texture},tD:{value:rt.depthTexture},foc:{value:1},ap:{value:0},slab:{value:0},sc:{value:1},px:{value:new THREE.Vector2()},nf:{value:new THREE.Vector2(camera.near,camera.far)},sd:{value:0},off:{value:new THREE.Vector2()}};
+const P={tC:{value:rt.texture},tD:{value:rt.depthTexture},foc:{value:1},ap:{value:0},slab:{value:0},sc:{value:1},px:{value:new THREE.Vector2()},nf:{value:new THREE.Vector2(camera.near,camera.far)},sd:{value:0},off:{value:new THREE.Vector2()},tG:{value:null},glow:{value:0}};
 const FV=`varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}`;
 const postM=new THREE.ShaderMaterial({uniforms:P,depthTest:false,depthWrite:false,vertexShader:FV,
- fragmentShader:`varying vec2 vU;uniform sampler2D tC,tD;uniform float foc,ap,slab,sc,sd;uniform vec2 px,nf,off;
+ fragmentShader:`varying vec2 vU;uniform sampler2D tC,tD;uniform sampler2D tG;uniform float foc,ap,slab,sc,sd,glow;uniform vec2 px,nf,off;
  float zz(vec2 u){float d=texture2D(tD,u).x;return nf.x*nf.y/(nf.y-d*(nf.y-nf.x));}
  float coc(float z){return clamp(ap*max(abs(z-foc)-slab,0.)/z,0.,1.)*MAXR;}
  vec3 tx(vec2 u,float l){return min(textureLod(tC,u,l).rgb*sc,vec3(6.));}
@@ -537,15 +559,14 @@ const postM=new THREE.ShaderMaterial({uniforms:P,depthTest:false,depthWrite:fals
   if(ap>.001){float z=zz(vU),c=coc(z),an=fract(sin(dot(gl_FragCoord.xy,vec2(39.35,11.13)))*43758.5)*6.28,r;
    for(int i=0;i<56;i++){an+=2.39996;r=sqrt((float(i)+.5)/56.)*MAXR;vec2 u=vU+vec2(cos(an),sin(an))*r*px;
     float sz=zz(u),q=coc(sz);if(sz>z)q=min(q,c*2.);float m=smoothstep(r-.8,r+.8,q);a+=mix(a/t,tx(u,clamp(log2(max(q,1.)*.45),0.,2.6)),m);t+=1.;}}
-  a/=t;vec2 w=vU-.5-off;a*=1.-.3*smoothstep(.12,.75,dot(w,w)*1.6);
+  a/=t;if(glow>0.){vec3 b=vec3(0.);for(int i=0;i<5;i++)b+=textureLod(tG,vU,float(i)+.5).rgb;a=mix(a,b/5.,glow);} // halo de la lente
+  vec2 w=vU-.5-off;a*=1.-.3*smoothstep(.12,.75,dot(w,w)*1.6);
   gl_FragColor=vec4(a,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   vec3 g=gl_FragColor.rgb;float lm=dot(g,vec3(.2126,.7152,.0722));g=mix(vec3(lm),g,1.28);g=clamp(g,0.,1.);g=mix(g,g*g*(3.-2.*g),.62);
   gl_FragColor.rgb=g+(h-.5)*.018;
  }`.replaceAll('MAXR','15.')});
-const addM=new THREE.ShaderMaterial({uniforms:{a:{value:null},b:{value:rt.texture},n:{value:0}},depthTest:false,depthWrite:false,vertexShader:FV,
- fragmentShader:`varying vec2 vU;uniform sampler2D a,b;uniform float n;void main(){vec3 c=min(texture2D(b,vU).rgb,vec3(5.));gl_FragColor=vec4(c+(n>.5?texture2D(a,vU).rgb:vec3(0.)),1.);}`});
 const postS=new THREE.Scene(),postQ=new THREE.Mesh(new THREE.PlaneGeometry(2,2),postM),postCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);postQ.frustumCulled=false;postS.add(postQ);
 function fit(){const w=Math.floor(W*dpr),h=Math.floor(H*dpr);if(rt.width!==w||rt.height!==h)rt.setSize(w,h);const m=W<=640;P.off.value.set(m?0:-$('panel').offsetWidth/2/W,m?$('panel').offsetHeight/2/H:0)}
 function quad(m,to){postQ.material=m;renderer.setRenderTarget(to);renderer.render(postS,postCam);renderer.setRenderTarget(null)}
@@ -553,38 +574,61 @@ function draw(){fit();const d=camera.position.distanceTo(ctl.target),far=sstep(1
   P.tC.value=rt.texture;P.sc.value=1;P.foc.value=d;P.slab.value=mix(.035,.9,far);P.ap.value=S.blur*mix(2.6,1.9,far);const q=H/820;P.px.value.set(q/W,q/H);P.sd.value=fr%97;
   renderer.setRenderTarget(rt);renderer.render(scene,camera);quad(postM,null)}
 
-/* Modo foto: cada muestra mueve un poco el sol, la lente y el píxel, y prueba una dirección distinta del cielo con su propia sombra.
-   El promedio da penumbras, oclusión y desenfoque ópticos, como en un trazador de rayos. */
+/* Modo foto: integra la luz por muestras, como un trazador de rayos.
+   Cada grupo de 3 cuadros comparte un punto del sol, una dirección del entorno y un punto de la lente; cada cuadro lleva un canal de color.
+   Así la sombra de un pétalo deja pasar rosa y la de una hoja verde, y la luz se filtra de una capa a otra. */
 const FT=renderer.extensions.has('EXT_color_buffer_float')?THREE.FloatType:THREE.HalfFloatType;
 const acc=[0,1].map(()=>new THREE.WebGLRenderTarget(4,4,{type:FT,depthBuffer:false,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter}));
-const skyL=new THREE.DirectionalLight(0xffffff,0);skyL.castShadow=true;skyL.shadow.mapSize.set(1536,1536);skyL.shadow.radius=1.6;skyL.visible=false;scene.add(skyL,skyL.target);
-const MAXN=240,ha=(i,b)=>{let f=1,r=0;i++;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b)}return r};
+const rtP=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,depthTexture:new THREE.DepthTexture(4,4)});
+const rtG=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,depthBuffer:false,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});
+P.tG.value=rtG.texture;
+const A={a:{value:null},b:{value:rtP.texture},tD:{value:rtP.depthTexture},n:{value:0},foc:P.foc,nf:P.nf,k:{value:0},px:{value:new THREE.Vector2()}};
+const addM=new THREE.ShaderMaterial({uniforms:A,depthTest:false,depthWrite:false,vertexShader:FV,
+ // alisa el salto entre puntos de la lente según qué tan fuera de foco está cada píxel
+ fragmentShader:`varying vec2 vU;uniform sampler2D a,b,tD;uniform float n,foc,k;uniform vec2 nf,px;
+ float zz(vec2 u){float d=texture2D(tD,u).x;return nf.x*nf.y/(nf.y-d*(nf.y-nf.x));}
+ float coc(float z){return min(k*abs(z-foc)/z,9.);}
+ void main(){vec3 c=min(texture2D(b,vU).rgb,vec3(7.));float z=zz(vU),r0=coc(z),w=1.,an=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233))+n)*43758.5)*6.28;
+  if(r0>.6)for(int i=0;i<14;i++){an+=2.39996;float r=sqrt((float(i)+.5)/14.)*r0;vec2 u=vU+vec2(cos(an),sin(an))*r*px;float q=coc(zz(u)),m=smoothstep(r-.7,r+.7,q);c+=min(texture2D(b,u).rgb,vec3(7.))*m;w+=m;}
+  gl_FragColor=vec4(c/w+(n>.5?texture2D(a,vU).rgb:vec3(0.)),1.);}`});
+const glowM=new THREE.ShaderMaterial({uniforms:{a:{value:null},sc:P.sc},depthTest:false,depthWrite:false,vertexShader:FV,
+ fragmentShader:`varying vec2 vU;uniform sampler2D a;uniform float sc;void main(){vec3 c=min(texture2D(a,vU).rgb*sc,vec3(5.));float l=dot(c,vec3(.3,.6,.1));gl_FragColor=vec4(c*(.25+smoothstep(.7,2.,l)),1.);}`});
+const skyL=new THREE.DirectionalLight(0xffffff,0);skyL.castShadow=true;skyL.shadow.mapSize.set(lite?1024:2048,lite?1024:2048);skyL.visible=false;scene.add(skyL,skyL.target);
+const MAXN=lite?270:480,ha=(i,b)=>{let f=1,r=0;i++;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b)}return r},qr=(g,a)=>(.5+(g+1)*a)%1;
+const FOCO=new THREE.Color('#ffb266');
 function skyAt(d){const c=new THREE.Color();
-  if(S.env==='estudio'){const k=Math.max(0,(d.x*-12+d.y*9+d.z*8)/17)**5*3.2+Math.max(0,(d.x*14+d.y*5+d.z*4)/15.4)**5*1.3+Math.max(0,d.y)**4*1.2;return c.setScalar((.28+k)*D.uAmb.value)}
+  if(S.env==='estudio'){if(d.y<0)return c.setScalar(.3*D.uAmb.value);const k=Math.max(0,(d.x*-12+d.y*9+d.z*8)/17)**5*3.2+Math.max(0,(d.x*14+d.y*5+d.z*4)/15.4)**5*1.3+Math.max(0,d.y)**4*1.2;return c.setScalar((.28+k)*D.uAmb.value)}
   const z=D.uZen.value,h=D.uHor.value,s=D.uSunC.value,sd=Math.max(0,d.dot(key));
+  if(d.y<0)return c.copy(h).lerp(z,.5).multiply(C3(.24,.25,.19)).add(s.clone().multiply(C3(.30,.29,.23)).multiplyScalar(Math.max(key.y,0))); // rebote del piso
   if(d.y<.2){c.copy(h).lerp(z,.5).multiply(C3(.2,.27,.1));return c.add(s.clone().multiply(C3(.06,.08,.02)))}
   return c.copy(h).lerp(z,Math.pow(clamp(d.y*1.25+.05),.55)).add(s.clone().multiplyScalar(sd**24*.55+sd**4*.16))}
-function studioLights(on){if(skyL.visible===on)return;skyL.visible=on;U.uPhoto.value=on?1:0;blob.opacity=on?.12:.62;spot.castShadow=on;spot.shadow.mapSize.set(1024,1024);spot.shadow.bias=-.0008;scene.environmentIntensity=S.fill*.85*(on?.3:1);if(!on){spot.position.set(1.5,.12,2.1);shadow()}}
-const bx=V(1,0,0),by=V(0,1,0),bz=V(0,0,1);
-function sample(){fit();const n=photo.n;if(!n){for(const a of acc)if(a.width!==rt.width||a.height!==rt.height)a.setSize(rt.width,rt.height);studioLights(true);
-    const s=skyL.shadow.camera;s.left=s.bottom=-shH*1.1;s.right=s.top=shH*1.1;s.near=.5;s.far=12;s.updateProjectionMatrix();skyL.shadow.bias=-.0003-.0003*shH;skyL.shadow.normalBias=.003}
-  scene.environmentIntensity=S.fill*.85*.3;
+function studioLights(on){if(skyL.visible===on)return;skyL.visible=on;U.uPhoto.value=on?1:0;blob.opacity=on?.1:.62;spot.castShadow=on&&S.spot>.01;spot.shadow.mapSize.set(1024,1024);spot.shadow.bias=-.0008;scene.environmentIntensity=S.fill*.85;
+  const near=on&&!lite&&camera.position.distanceTo(ctl.target)<2;for(const l of plant.lod)l.o.geometry=near?(l.fine??=fine(l.g,l.hi)):l.g;
+  if(!on){passP.value=passL.value=0;spot.color.copy(FOCO);sun.color.copy(sunC);spot.position.set(1.5,.12,2.1);shadow()}}
+const bx=V(1,0,0),by=V(0,1,0),bz=V(0,0,1),ONE=['r','g','b'];
+function only(light,color,ch){light.color.setRGB(0,0,0);light.color[ch]=color[ch]*3}
+function sample(){const n=photo.n,g=Math.floor(n/3),ch=ONE[n%3],w=Math.floor(W*dpr),h=Math.floor(H*dpr);
+  if(!n){if(rtP.width!==w||rtP.height!==h){rtP.setSize(w,h);for(const a of acc)a.setSize(w,h);rtG.setSize(w>>2,h>>2)}studioLights(false);studioLights(true);
+    const s=skyL.shadow.camera;s.left=s.bottom=-shH*1.1;s.right=s.top=shH*1.1;s.near=.5;s.far=12;s.updateProjectionMatrix();skyL.shadow.bias=-.0002-.0003*shH;skyL.shadow.normalBias=.002}
+  scene.environmentIntensity=S.fill*.85*.16;U.uSeed.value=ha(n,2)*7.31+.137;
+  passP.value=clamp(Math.pow(U.uPetal.value[ch],.8)*.78,0,.82);passL.value=clamp(U.uLeaf.value[ch]*1.7,0,.4);
   // sol con disco amplio
-  const r=sunR*Math.sqrt(ha(n,2)),a=6.283*ha(n,3),j=key.clone().add(V(Math.cos(a)*r,0,0)).addScaledVector(V(0,1,0).cross(key).normalize(),Math.sin(a)*r).normalize();sun.position.copy(shC).addScaledVector(j,6);
-  // cielo
-  const y=mix(.04,1,ha(n,5)),q=Math.sqrt(1-y*y),b=6.283*ha(n,7),d=V(q*Math.cos(b),y,q*Math.sin(b));
-  skyL.target.position.copy(shC);skyL.position.copy(shC).addScaledVector(d,6);const c=skyAt(d);skyL.color.copy(c);skyL.intensity=6.283*S.fill*.62;
-  spot.position.set(1.5+(ha(n,11)-.5)*.22,.12+ha(n,13)*.12,2.1);
-  // lente y subpíxel
-  const f=camera.position.distanceTo(ctl.target),R=S.blur*.026*Math.pow(f,.42)*Math.sqrt(ha(n,17)),t=6.283*ha(n,19),lx=R*Math.cos(t),ly=R*Math.sin(t);
+  const r=sunR*Math.sqrt(qr(g,.8191725134)),a=6.283*qr(g,.6710436067),j=key.clone().add(V(Math.cos(a)*r,0,0)).addScaledVector(V(0,1,0).cross(key).normalize(),Math.sin(a)*r).normalize();sun.position.copy(shC).addScaledVector(j,6);only(sun,sunC,ch);
+  // entorno: tres de cada cuatro grupos miran al cielo y uno al rebote del piso
+  const low=g%4===3,m=low?g>>2:g-(g>>2),y=low?-mix(.05,.95,qr(m,.7548776662)):mix(.03,1,qr(m,.7548776662)),q=Math.sqrt(1-y*y),b=6.283*qr(m,.569840291),d=V(q*Math.cos(b),y,q*Math.sin(b));
+  skyL.target.position.copy(shC);skyL.position.copy(shC).addScaledVector(d,6);only(skyL,skyAt(d),ch);skyL.intensity=6.283*S.fill*.72*(low?4*.55:4/3);
+  spot.position.set(1.5+(qr(g,.5497004779)-.5)*.3,.12+qr(g,.8566748838)*.16,2.1);only(spot,FOCO,ch);
+  // lente: diafragma redondo con el borde un poco más cargado, y subpíxel
+  const f=camera.position.distanceTo(ctl.target),R=S.blur*.034*Math.pow(f,.42),lr=R*Math.pow(ha(g,2),.46),t=6.283*ha(g,3),lx=lr*Math.cos(t),ly=lr*Math.sin(t);
   const pos=camera.position.clone(),v={...camera.view};camera.matrixWorld.extractBasis(bx,by,bz);
-  camera.view.offsetX+=ha(n,2)-.5;camera.view.offsetY+=ha(n,3)-.5;camera.updateProjectionMatrix();
+  camera.view.offsetX+=(qr(g,.7338918566)-.5)*1.1;camera.view.offsetY+=(qr(g,.6287067210)-.5)*1.1;camera.updateProjectionMatrix();
   const e=camera.projectionMatrix.elements;e[8]-=e[0]*lx/f;e[9]-=e[5]*ly/f;camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   camera.position.addScaledVector(bx,lx).addScaledVector(by,ly);
-  renderer.shadowMap.needsUpdate=true;renderer.setRenderTarget(rt);renderer.render(scene,camera);
+  renderer.shadowMap.needsUpdate=true;renderer.setRenderTarget(rtP);renderer.render(scene,camera);
   camera.position.copy(pos);Object.assign(camera.view,v);camera.updateProjectionMatrix();camera.updateMatrixWorld();
-  addM.uniforms.a.value=acc[n%2].texture;addM.uniforms.n.value=n;quad(addM,acc[1-n%2]);photo.n++}
-function present(){P.tC.value=acc[photo.n%2].texture;P.sc.value=1/photo.n;P.ap.value=0;P.sd.value=0;quad(postM,null)}
+  P.foc.value=f;A.k.value=R/f*H/(2*Math.tan(camera.fov*Math.PI/360))*1.7/Math.sqrt(MAXN/3);A.px.value.set(1/W,1/H);
+  A.a.value=acc[n%2].texture;A.n.value=n;quad(addM,acc[1-n%2]);photo.n++}
+function present(){P.tC.value=glowM.uniforms.a.value=acc[photo.n%2].texture;P.sc.value=1/photo.n;P.ap.value=0;P.sd.value=0;quad(glowM,rtG);P.glow.value=.09;quad(postM,null);P.glow.value=0}
 
 /* ───────── interfaz ───────── */
 // nombre, pétalo, garganta, borde, brillo central, venas, 1 = color directo de la foto, proporción de flores con 4 pétalos
@@ -604,20 +648,21 @@ function show(k){const e=$(k);e.value=S[k];e.style.setProperty('--p',(S[k]-e.min
 function colors(){photo.n=0;U.uEdge.value.set(S.edge);U.uGlow.value.set(S.glow);U.uVein.value=S.vein;U.uTex.value=S.photo;U.uFour.value=S.four;U.uPetal.value.set(S.petal);U.uThroat.value.set(S.throat);U.uLeaf.value.set(S.leaf);for(const k of['petal','edge','throat','leaf'])$(k).value=S[k];
   const i=VAR.findIndex(v=>v[1]===S.petal&&v[2]===S.throat&&v[3]===S.edge&&v[6]===S.photo);$('swn').textContent=t('var.'+(i<0?'propia':VAR[i][0]));[...$('sw').children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j))}
 function uni(){U.uG.value=S.growth;U.uB.value=S.bloom;U.uAb.value=S.abund;U.uLush.value=S.lush;U.uWind.value=S.wind;U.uDew.value=S.dew;photo.n=0;renderer.shadowMap.needsUpdate=true}
-function press(){for(const id of['support','env'])[...$(id).children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S[id]));[...$('moods').children].forEach(b=>b.setAttribute('aria-pressed',Math.abs(b.dataset.h-S.hour)<.03))}
-let anim=null;const stop=()=>{anim=null;$('play').textContent=t('play')};
-for(const k of Object.keys(FMT))$(k).addEventListener('input',e=>{S[k]=+e.target.value;if(k==='growth'||k==='bloom')stop();show(k);if(LIGHT.has(k)){light();press()}else uni();save()});
+function press(){for(const id of['support','env'])[...$(id).children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S[id]));[...$('moods').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.h===S.mood))}
+let anim=null;const stop=()=>{anim=null;lab('play').textContent=t('play')};
+for(const k of Object.keys(FMT))$(k).addEventListener('input',e=>{S[k]=+e.target.value;if(k==='growth'||k==='bloom')stop();show(k);if(LIGHT.has(k)){if(k==='hour'||k==='cloud')S.mood='';light();press()}else uni();save()});
 for(const k of['petal','edge','throat','leaf'])$(k).addEventListener('input',e=>{S[k]=e.target.value;if(k!=='leaf')S.photo=0;if(k==='petal'){const c=new THREE.Color(S.petal),h={};S.glow='#'+c.clone().lerp(C3(1,.9,.8),.18).getHexString();S.edge='#'+c.getHexString()}colors();save()});
 $('sw').onclick=e=>{const b=e.target.closest('button');if(b){[,S.petal,S.throat,S.edge,S.glow,S.vein,S.photo,S.four]=VAR[b.dataset.i];colors();save()}};
-$('support').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==S.support){S.support=v;sow();show('growth');press();general();light();save()}};
-$('env').onclick=e=>{const v=e.target.dataset.v;if(v){S.env=v;press();light();save()}};
-$('moods').onclick=e=>{const h=e.target.dataset.h;if(h){S.hour=+h;S.cloud=+e.target.dataset.c;show('cloud');S.spot=h>20?.55:0;show('hour');show('spot');press();light();save()}};
+$('support').onclick=e=>{const{v}=pick(e);if(v&&v!==S.support){S.support=v;sow();show('growth');press();general();light();save()}};
+$('env').onclick=e=>{const{v}=pick(e);if(v){S.env=v;press();light();save()}};
+$('moods').onclick=e=>{const{h,c,b}=pick(e);if(!h)return;S.cloud=+c;S.spot=h>20?.55:0;if(b)backlight();else S.hour=+h;S.mood=h;
+  for(const k of['cloud','spot','hour','az'])show(k);press();light();save()};
 $('seed').onclick=()=>{S.seed=1+Math.floor(Math.random()*9999);sow();last=-1;show('growth');uni();save()};
-$('play').onclick=()=>{if(photo.on)foto(false);if(anim){stop();return}anim={t:0,to:S.bloom<.5?1:S.bloom};$('play').textContent=t('stop');general()};
+$('play').onclick=()=>{if(photo.on)foto(false);if(anim){stop();return}anim={t:0,to:S.bloom<.5?1:S.bloom};lab('play').textContent=t('stop');general()};
 $('cGen').onclick=()=>{if(photo.on)foto(false);general()};$('cFlor').onclick=close;
-$('cGiro').onclick=e=>{if(photo.on)foto(false);ctl.autoRotate=!ctl.autoRotate;e.target.setAttribute('aria-pressed',ctl.autoRotate);e.target.textContent=t(ctl.autoRotate?'spinStop':'spin')};
-$('tabs').onclick=e=>{const tab=e.target.dataset.t;if(tab){$('panel').dataset.tab=tab;$('scroll').scrollTop=0;[...$('tabs').children].forEach(b=>b.setAttribute('aria-pressed',b===e.target))}};
-function foto(on){photo.on=on;photo.n=0;$('cFoto').setAttribute('aria-pressed',on);if(on){stop();$('cFoto').textContent=t('developing',0);if(ctl.autoRotate)$('cGiro').click();dpr=Math.max(dpr,Math.min(devicePixelRatio||1,2));size()}else{studioLights(false);$('cFoto').textContent=t('photo');$('cSave').hidden=true}}
+$('cGiro').onclick=e=>{if(photo.on)foto(false);ctl.autoRotate=!ctl.autoRotate;$('cGiro').setAttribute('aria-pressed',ctl.autoRotate);lab('cGiro').textContent=t(ctl.autoRotate?'spinStop':'spin')};
+$('tabs').onclick=e=>{const tab=pick(e).t;if(tab){$('panel').dataset.tab=tab;$('scroll').scrollTop=0;[...$('tabs').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tab))}};
+function foto(on){photo.on=on;photo.n=0;$('cFoto').setAttribute('aria-pressed',on);if(on){stop();lab('cFoto').textContent=t('developing',0);if(ctl.autoRotate)$('cGiro').click();dpr=Math.max(dpr,Math.min(devicePixelRatio||1,2));size()}else{studioLights(false);lab('cFoto').textContent=t('photo');$('cSave').hidden=true}}
 $('cFoto').onclick=()=>foto(!photo.on);
 // en la web se descarga directo; dentro de un artifact de Claude se usa su propio guardado
 let dl=null,canSave=!window.claude;window.claude?.use?.('downloads').then(d=>{dl=d;canSave=!!d}).catch(()=>{});
@@ -628,15 +673,15 @@ ctl.addEventListener('start',()=>{tween=null});
 
 /* ───────── idioma y log ───────── */
 function language(){translatePage();VAR.forEach((v,i)=>{const b=$('sw').children[i];b.title=t('var.'+v[0]);b.setAttribute('aria-label',b.title)});
-  Object.keys(FMT).forEach(show);colors();$('play').textContent=t(anim?'stop':'play');$('cGiro').textContent=t(ctl.autoRotate?'spinStop':'spin');if(!photo.on)$('cFoto').textContent=t('photo');
+  Object.keys(FMT).forEach(show);colors();lab('play').textContent=t(anim?'stop':'play');lab('cGiro').textContent=t(ctl.autoRotate?'spinStop':'spin');if(!photo.on)lab('cFoto').textContent=t('photo');
   [...$('langs').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===lang()));drawLog()}
 $('langs').innerHTML=LANGS.map(l=>`<button data-l="${l}" lang="${l}">${l.toUpperCase()}</button>`).join('');
-$('langs').onclick=e=>{const l=e.target.dataset.l;if(l){setLang(l);language()}};
+$('langs').onclick=e=>{const{l}=pick(e);if(l){setLang(l);language()}};
 let logs=[];
 function drawLog(){const box=$('logList');box.replaceChildren(...logs.map(x=>{const a=document.createElement('article'),h=document.createElement('h3'),d=document.createElement('time'),u=document.createElement('ul');
     h.textContent=x.title?.[lang()]?`${x.version} · ${x.title[lang()]}`:x.version;d.dateTime=x.date;d.textContent=new Date(x.date+'T12:00').toLocaleDateString(lang(),{day:'numeric',month:'long',year:'numeric'});
     for(const n of x.notes[lang()]||x.notes.es){const li=document.createElement('li');li.textContent=n;u.append(li)}a.append(h,d,u);return a}));
-  if(logs[0])$('logOpen').textContent=`Log ${logs[0].version}`}
+  if(logs[0])lab('logOpen').textContent=`Log ${logs[0].version}`}
 fetch('logs.json').then(r=>r.json()).then(d=>{logs=d;drawLog()}).catch(()=>{$('logOpen').hidden=true});
 $('logOpen').onclick=()=>$('log').showModal();$('logClose').onclick=()=>$('log').close();$('log').onclick=e=>{if(e.target===$('log'))$('log').close()};
 
@@ -652,7 +697,7 @@ function frame(now){const raw=(now-prev)/1000,dt=Math.min(.05,raw);prev=now;fr++
   const moved=lastP.distanceTo(camera.position)+lastT.distanceTo(ctl.target)>2e-4;lastP.copy(camera.position);lastT.copy(ctl.target);
   if(photo.on){if(moved||tween)photo.n=0;else{
     if(envDirty)bakeEnv();if(!photo.n){shadow();drops()}
-    if(photo.n<MAXN){sample();if(photo.n>=10)present();$('cFoto').textContent=photo.n<MAXN?t('developing',Math.round(photo.n/MAXN*100)):t('photoDone');$('cSave').hidden=!(canSave&&photo.n>=MAXN)}
+    if(photo.n<MAXN){sample();if(photo.n>=12&&photo.n%3===0)present();lab('cFoto').textContent=photo.n<MAXN?t('developing',Math.round(photo.n/MAXN*100)):t('photoDone');$('cSave').hidden=!(canSave&&photo.n>=MAXN)}
     return}
     studioLights(false);$('cSave').hidden=true}
   const d=camera.position.distanceTo(ctl.target);if(Math.abs(d-shD)>.06*d||tween||d<2.5&&fr%6===0)shadow();

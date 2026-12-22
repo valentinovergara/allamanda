@@ -10,8 +10,9 @@ Una *Allamanda cathartica* 3D e interactiva que corre en el navegador: hazla cre
 
 - **Planta:** floración, crecimiento, cantidad de flores, frondosidad, viento y rocío. Tres soportes: arco, obelisco y celosía.
 - **Color:** siete variedades, más colores libres para pétalos, borde, garganta y follaje. La primera es la de mi jardín, con la textura real de sus pétalos.
-- **Luz:** hora del día, dirección, nubes, intensidad, temperatura y foco cálido, en jardín o estudio.
-- **Modo foto:** con la cámara quieta acumula 240 muestras de luz y permite guardar la imagen en PNG.
+- **Luz:** seis momentos listos, más hora, dirección, nubes, intensidad, temperatura y foco cálido, en jardín o estudio.
+- **Modo foto:** con la cámara quieta acumula 480 muestras (270 en el celular). La luz atraviesa pétalos y hojas, el fondo se desenfoca como en un lente y la imagen se guarda en PNG.
+- **Contraluz:** de cerca, busca la flor y el ángulo donde el sol la ilumina por detrás.
 - **Idioma según el país:** español, inglés o portugués.
 - **Log:** el historial del proyecto, dentro de la misma página.
 
@@ -58,4 +59,4 @@ El país se deduce de la zona horaria del dispositivo, sin consultar la IP ni us
 | `assets/` | Ícono, logo, textura de pétalos y fuentes |
 | `vendor/` | three.js 0.170 (licencia MIT) |
 
-La fuente es Google Sans (SIL Open Font License, en `assets/fonts/OFL.txt`).
+La fuente es Google Sans (SIL Open Font License, en `assets/fonts/OFL.txt`) y los íconos son de Lucide (licencia ISC, en `assets/LICENSE-lucide.txt`).

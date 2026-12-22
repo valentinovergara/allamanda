@@ -22,66 +22,121 @@
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
+<svg hidden>
+<symbol id="i-expand" viewBox="0 0 24 24"><path d="m21 21-6-6m6 6v-4.8m0 4.8h-4.8" /> <path d="M3 16.2V21m0 0h4.8M3 21l6-6" /> <path d="M21 7.8V3m0 0h-4.8M21 3l-6 6" /> <path d="M3 7.8V3m0 0h4.8M3 3l6 6" /></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /> <path d="M12 16.5A4.5 4.5 0 1 1 7.5 12 4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 1 1 4.5 4.5 4.5 4.5 0 1 1-4.5 4.5" /> <path d="M12 7.5V9" /> <path d="M7.5 12H9" /> <path d="M16.5 12H15" /> <path d="M12 16.5V15" /> <path d="m8 8 1.88 1.88" /> <path d="M14.12 9.88 16 8" /> <path d="m8 16 1.88-1.88" /> <path d="M14.12 14.12 16 16" /></symbol>
+<symbol id="i-spin" viewBox="0 0 24 24"><path d="M16.466 7.5C15.643 4.237 13.952 2 12 2 9.239 2 7 6.477 7 12s2.239 10 5 10c.342 0 .677-.069 1-.2" /> <path d="m15.194 13.707 3.814 1.86-1.86 3.814" /> <path d="M19 15.57c-1.804.885-4.274 1.43-7 1.43-5.523 0-10-2.239-10-5s4.477-5 10-5c4.838 0 8.873 1.718 9.8 4" /></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" /> <circle cx="12" cy="13" r="3" /></symbol>
+<symbol id="i-save" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /> <polyline points="7 10 12 15 17 10" /> <line x1="12" x2="12" y1="15" y2="3" /></symbol>
+<symbol id="i-plant" viewBox="0 0 24 24"><path d="M7 20h10" /> <path d="M10 20c5.5-2.5.8-6.4 3-10" /> <path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z" /> <path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z" /></symbol>
+<symbol id="i-palette" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor" /> <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" /> <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" /> <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /> <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" /></symbol>
+<symbol id="i-light" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></symbol>
+<symbol id="i-bloom" viewBox="0 0 24 24"><path d="M12 5a3 3 0 1 1 3 3m-3-3a3 3 0 1 0-3 3m3-3v1M9 8a3 3 0 1 0 3 3M9 8h1m5 0a3 3 0 1 1-3 3m3-3h-1m-2 3v-1" /> <circle cx="12" cy="8" r="2" /> <path d="M12 10v12" /> <path d="M12 22c4.2 0 7-1.667 7-5-4.2 0-7 1.667-7 5Z" /> <path d="M12 22c-4.2 0-7-1.667-7-5 4.2 0 7 1.667 7 5Z" /></symbol>
+<symbol id="i-growth" viewBox="0 0 24 24"><path d="M7 20h10" /> <path d="M10 20c5.5-2.5.8-6.4 3-10" /> <path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z" /> <path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z" /></symbol>
+<symbol id="i-abund" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /> <path d="M12 16.5A4.5 4.5 0 1 1 7.5 12 4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 1 1 4.5 4.5 4.5 4.5 0 1 1-4.5 4.5" /> <path d="M12 7.5V9" /> <path d="M7.5 12H9" /> <path d="M16.5 12H15" /> <path d="M12 16.5V15" /> <path d="m8 8 1.88 1.88" /> <path d="M14.12 9.88 16 8" /> <path d="m8 16 1.88-1.88" /> <path d="M14.12 14.12 16 16" /></symbol>
+<symbol id="i-lush" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" /> <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" /></symbol>
+<symbol id="i-wind" viewBox="0 0 24 24"><path d="M12.8 19.6A2 2 0 1 0 14 16H2" /> <path d="M17.5 8a2.5 2.5 0 1 1 2 4H2" /> <path d="M9.8 4.4A2 2 0 1 1 11 8H2" /></symbol>
+<symbol id="i-dew" viewBox="0 0 24 24"><path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05z" /> <path d="M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97" /></symbol>
+<symbol id="i-hour" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <polyline points="12 6 12 12 16 14" /></symbol>
+<symbol id="i-az" viewBox="0 0 24 24"><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" /> <circle cx="12" cy="12" r="10" /></symbol>
+<symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" /></symbol>
+<symbol id="i-power" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></symbol>
+<symbol id="i-temp" viewBox="0 0 24 24"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z" /></symbol>
+<symbol id="i-fill" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /> <path d="M12 4h.01" /> <path d="M20 12h.01" /> <path d="M12 20h.01" /> <path d="M4 12h.01" /> <path d="M17.657 6.343h.01" /> <path d="M17.657 17.657h.01" /> <path d="M6.343 17.657h.01" /> <path d="M6.343 6.343h.01" /></symbol>
+<symbol id="i-spot" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" /> <path d="M9 18h6" /> <path d="M10 22h4" /></symbol>
+<symbol id="i-blur" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="m14.31 8 5.74 9.94" /> <path d="M9.69 8h11.48" /> <path d="m7.38 12 5.74-9.94" /> <path d="M9.69 16 3.95 6.06" /> <path d="M14.31 16H2.83" /> <path d="m16.62 12-5.74 9.94" /></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3" /></symbol>
+<symbol id="i-seed" viewBox="0 0 24 24"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22" /> <path d="m18 2 4 4-4 4" /> <path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2" /> <path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8" /> <path d="m18 14 4 4-4 4" /></symbol>
+<symbol id="i-trees" viewBox="0 0 24 24"><path d="M10 10v.2A3 3 0 0 1 8.9 16H5a3 3 0 0 1-1-5.8V10a3 3 0 0 1 6 0Z" /> <path d="M7 16v6" /> <path d="M13 19v3" /> <path d="M12 19h8.3a1 1 0 0 0 .7-1.7L18 14h.3a1 1 0 0 0 .7-1.7L16 9h.2a1 1 0 0 0 .8-1.7L13 3l-1.4 1.5" /></symbol>
+<symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" /> <path d="m3.3 7 8.7 5 8.7-5" /> <path d="M12 22V12" /></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" /> <path d="M3 9h18" /> <path d="M3 15h18" /> <path d="M9 3v18" /> <path d="M15 3v18" /></symbol>
+<symbol id="i-cloudy" viewBox="0 0 24 24"><path d="M17.5 21H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" /> <path d="M22 10a3 3 0 0 0-3-3h-2.207a5.502 5.502 0 0 0-10.702.5" /></symbol>
+<symbol id="i-sunrise" viewBox="0 0 24 24"><path d="M12 2v8" /> <path d="m4.93 10.93 1.41 1.41" /> <path d="M2 18h2" /> <path d="M20 18h2" /> <path d="m19.07 10.93-1.41 1.41" /> <path d="M22 22H2" /> <path d="m8 6 4-4 4 4" /> <path d="M16 18a4 4 0 0 0-8 0" /></symbol>
+<symbol id="i-sunset" viewBox="0 0 24 24"><path d="M12 10V2" /> <path d="m4.93 10.93 1.41 1.41" /> <path d="M2 18h2" /> <path d="M20 18h2" /> <path d="m19.07 10.93-1.41 1.41" /> <path d="M22 22H2" /> <path d="m16 6-4 4-4-4" /> <path d="M16 18a4 4 0 0 0-8 0" /></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></symbol>
+<symbol id="i-eclipse" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M12 2a7 7 0 1 0 10 10" /></symbol>
+<symbol id="i-log" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /> <path d="M3 3v5h5" /> <path d="M12 7v5l4 2" /></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol>
+<symbol id="i-arco" viewBox="0 0 24 24"><path d="M4 21V11a8 8 0 0 1 16 0v10M8 21V11a4 4 0 0 1 8 0v10M4 15h4m8 0h4"/></symbol>
+<symbol id="i-obelisco" viewBox="0 0 24 24"><path d="M12 3 6 21M12 3l6 18M12 3v18M8.5 13.5h7M7 18h10"/></symbol>
+</svg>
 <canvas id="view" data-i18n-aria="scene" aria-label="Escena 3D de una enredadera Allamanda cathartica. Arrastra para rotar."></canvas>
 <p id="msg" data-i18n="loading">Sembrando la enredadera…</p>
 <div id="cams">
-  <button id="cGen" data-i18n="general">Vista general</button>
-  <button id="cFlor" data-i18n="closeup">Flor de cerca</button>
-  <button id="cGiro" aria-pressed="false" data-i18n="spin">Girar</button>
-  <button id="cFoto" aria-pressed="false" data-i18n="photo">Modo foto</button>
-  <button id="cSave" hidden data-i18n="save">Guardar imagen</button>
+  <button id="cGen"><svg class="i" aria-hidden="true"><use href="#i-expand"/></svg><span data-i18n="general">Vista general</span></button>
+  <button id="cFlor"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg><span data-i18n="closeup">Flor de cerca</span></button>
+  <button id="cGiro" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-spin"/></svg><span data-i18n="spin">Girar</span></button>
+  <button id="cFoto" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-camera"/></svg><span data-i18n="photo">Modo foto</span></button>
+  <button id="cSave" hidden><svg class="i" aria-hidden="true"><use href="#i-save"/></svg><span data-i18n="save">Guardar imagen</span></button>
 </div>
 
 <aside id="panel" data-tab="planta" data-i18n-aria="controls" aria-label="Controles">
+  <h1><img src="assets/icon-192.png" width="38" height="38" alt="">Allamanda cathartica</h1>
+  <div id="tabs">
+    <button data-t="planta" aria-pressed="true"><svg class="i" aria-hidden="true"><use href="#i-plant"/></svg><span data-i18n="plant">Planta</span></button>
+    <button data-t="color" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-palette"/></svg><span data-i18n="color">Color</span></button>
+    <button data-t="luz" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-light"/></svg><span data-i18n="light">Luz</span></button>
+  </div>
   <div id="scroll">
-  <h1>Allamanda cathartica</h1>
-  <div id="tabs"><button data-t="planta" aria-pressed="true" data-i18n="plant">Planta</button><button data-t="color" aria-pressed="false" data-i18n="color">Color</button><button data-t="luz" aria-pressed="false" data-i18n="light">Luz</button></div>
-  <section class="planta">
-    <h2 data-i18n="plant">Planta</h2>
-    <div class="r"><label for="bloom" data-i18n="l.bloom">Floración</label><output id="o-bloom"></output><input type="range" id="bloom" min="0" max="1" step=".002"></div>
-    <div class="r"><label for="growth" data-i18n="l.growth">Crecimiento</label><output id="o-growth"></output><input type="range" id="growth" min="0.02" max="1" step=".002"></div>
-    <div class="row"><button class="go" id="play" data-i18n="play">Ver crecer y florecer</button></div>
-    <div class="r"><label for="abund" data-i18n="l.abund">Cantidad de flores</label><output id="o-abund"></output><input type="range" id="abund" min="0" max="1" step=".01"></div>
-    <div class="r"><label for="lush" data-i18n="l.lush">Frondosidad</label><output id="o-lush"></output><input type="range" id="lush" min=".15" max="1" step=".01"></div>
-    <div class="r"><label for="wind" data-i18n="l.wind">Viento</label><output id="o-wind"></output><input type="range" id="wind" min="0" max="1" step=".01"></div>
-    <div class="r"><label for="dew" data-i18n="l.dew">Rocío</label><output id="o-dew"></output><input type="range" id="dew" min="0" max="1" step=".01"></div>
-    <div class="row" id="support" role="group" data-i18n-aria="support" aria-label="Soporte"><button data-v="arco" data-i18n="arch">Arco</button><button data-v="obelisco" data-i18n="obelisk">Obelisco</button><button data-v="celosia" data-i18n="trellis">Celosía</button></div>
-    <div class="row"><button id="seed" data-i18n="newPlant">Generar otra planta</button></div>
-  </section>
-  <section class="color">
-    <h2 data-i18n="color">Color</h2>
-    <div id="sw" role="group" data-i18n-aria="varieties" aria-label="Variedades"></div>
-    <p id="swn"></p>
-    <div class="pick">
-      <label><span data-i18n="petals">Pétalos</span><input type="color" id="petal"></label>
-      <label><span data-i18n="edge">Borde</span><input type="color" id="edge"></label>
-      <label><span data-i18n="throat">Garganta</span><input type="color" id="throat"></label>
-      <label><span data-i18n="leaves">Follaje</span><input type="color" id="leaf"></label>
-    </div>
-  </section>
-  <section class="luz">
-    <h2 data-i18n="lightEnv">Luz y entorno</h2>
-    <div class="row" id="env" role="group" data-i18n-aria="env" aria-label="Entorno"><button data-v="jardin" data-i18n="garden">Jardín</button><button data-v="estudio" data-i18n="studio">Estudio</button></div>
-    <div class="row" id="moods" role="group" data-i18n-aria="moods" aria-label="Momentos"><button data-h="13" data-c=".8" data-i18n="overcast">Nublado</button><button data-h="11" data-c=".1" data-i18n="sunny">Pleno sol</button><button data-h="6.7" data-c=".3" data-i18n="dawn">Amanecer</button><button data-h="17" data-c=".12" data-i18n="golden">Hora dorada</button><button data-h="21" data-c=".3" data-i18n="night">Noche</button></div>
-    <div class="r"><label for="hour" data-i18n="l.hour">Hora del día</label><output id="o-hour"></output><input type="range" id="hour" min="5" max="22" step=".05"></div>
-    <div class="r"><label for="az" data-i18n="l.az">Dirección de la luz</label><output id="o-az"></output><input type="range" id="az" min="-180" max="180" step="1"></div>
-    <div class="r"><label for="cloud" data-i18n="l.cloud">Nubes</label><output id="o-cloud"></output><input type="range" id="cloud" min="0" max="1" step=".01"></div>
-    <div class="r"><label for="power" data-i18n="l.power">Intensidad</label><output id="o-power"></output><input type="range" id="power" min="0" max="2" step=".01"></div>
-    <div class="r"><label for="temp" data-i18n="l.temp">Temperatura</label><output id="o-temp"></output><input type="range" id="temp" min="-1" max="1" step=".02"></div>
-    <div class="r"><label for="fill" data-i18n="l.fill">Luz ambiente</label><output id="o-fill"></output><input type="range" id="fill" min="0" max="2" step=".01"></div>
-    <div class="r"><label for="spot" data-i18n="l.spot">Foco cálido</label><output id="o-spot"></output><input type="range" id="spot" min="0" max="1" step=".01"></div>
-    <div class="r"><label for="blur" data-i18n="l.blur">Desenfoque al acercar</label><output id="o-blur"></output><input type="range" id="blur" min="0" max="1" step=".01"></div>
-  </section>
+    <section class="planta">
+      <div class="r"><svg class="i" aria-hidden="true"><use href="#i-bloom"/></svg><label for="bloom" data-i18n="l.bloom">Floración</label><output id="o-bloom"></output><input type="range" id="bloom" min="0" max="1" step=".002"></div>
+      <div class="r"><svg class="i" aria-hidden="true"><use href="#i-growth"/></svg><label for="growth" data-i18n="l.growth">Crecimiento</label><output id="o-growth"></output><input type="range" id="growth" min="0.02" max="1" step=".002"></div>
+      <div class="r"><svg class="i" aria-hidden="true"><use href="#i-abund"/></svg><label for="abund" data-i18n="l.abund">Flores</label><output id="o-abund"></output><input type="range" id="abund" min="0" max="1" step=".01"></div>
+      <div class="r"><svg class="i" aria-hidden="true"><use href="#i-lush"/></svg><label for="lush" data-i18n="l.lush">Follaje</label><output id="o-lush"></output><input type="range" id="lush" min=".15" max="1" step=".01"></div>
+      <div class="r"><svg class="i" aria-hidden="true"><use href="#i-wind"/></svg><label for="wind" data-i18n="l.wind">Viento</label><output id="o-wind"></output><input type="range" id="wind" min="0" max="1" step=".01"></div>
+      <div class="r"><svg class="i" aria-hidden="true"><use href="#i-dew"/></svg><label for="dew" data-i18n="l.dew">Rocío</label><output id="o-dew"></output><input type="range" id="dew" min="0" max="1" step=".01"></div>
+      <div class="row" id="support" role="group" data-i18n-aria="support" aria-label="Soporte">
+        <button data-v="arco"><svg class="i" aria-hidden="true"><use href="#i-arco"/></svg><span data-i18n="arch">Arco</span></button>
+        <button data-v="obelisco"><svg class="i" aria-hidden="true"><use href="#i-obelisco"/></svg><span data-i18n="obelisk">Obelisco</span></button>
+        <button data-v="celosia"><svg class="i" aria-hidden="true"><use href="#i-grid"/></svg><span data-i18n="trellis">Celosía</span></button>
+      </div>
+      <div class="row two">
+        <button id="play" class="go"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span data-i18n="play">Ver crecer</span></button>
+        <button id="seed"><svg class="i" aria-hidden="true"><use href="#i-seed"/></svg><span data-i18n="newPlant">Otra planta</span></button>
+      </div>
+    </section>
+    <section class="color">
+      <div id="sw" role="group" data-i18n-aria="varieties" aria-label="Variedades"></div>
+      <p id="swn"></p>
+      <div class="pick">
+        <label><span data-i18n="petals">Pétalos</span><input type="color" id="petal"></label>
+        <label><span data-i18n="edge">Borde</span><input type="color" id="edge"></label>
+        <label><span data-i18n="throat">Garganta</span><input type="color" id="throat"></label>
+        <label><span data-i18n="leaves">Hojas</span><input type="color" id="leaf"></label>
+      </div>
+    </section>
+    <section class="luz">
+      <div class="row two" id="env" role="group" data-i18n-aria="env" aria-label="Entorno">
+        <button data-v="jardin"><svg class="i" aria-hidden="true"><use href="#i-trees"/></svg><span data-i18n="garden">Jardín</span></button>
+        <button data-v="estudio"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg><span data-i18n="studio">Estudio</span></button>
+      </div>
+      <div class="row" id="moods" role="group" data-i18n-aria="moods" aria-label="Momentos">
+        <button data-h="13" data-c=".8"><svg class="i" aria-hidden="true"><use href="#i-cloudy"/></svg><span data-i18n="overcast">Nublado</span></button>
+        <button data-h="11" data-c=".1"><svg class="i" aria-hidden="true"><use href="#i-light"/></svg><span data-i18n="sunny">Pleno sol</span></button>
+        <button data-h="16.8" data-c=".06" data-b="1"><svg class="i" aria-hidden="true"><use href="#i-eclipse"/></svg><span data-i18n="backlit">Contraluz</span></button>
+        <button data-h="6.7" data-c=".3"><svg class="i" aria-hidden="true"><use href="#i-sunrise"/></svg><span data-i18n="dawn">Amanecer</span></button>
+        <button data-h="17" data-c=".12"><svg class="i" aria-hidden="true"><use href="#i-sunset"/></svg><span data-i18n="golden">Dorada</span></button>
+        <button data-h="21" data-c=".3"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg><span data-i18n="night">Noche</span></button>
+      </div>
+      <div class="r"><svg class="i" aria-hidden="true"><use href="#i-hour"/></svg><label for="hour" data-i18n="l.hour">Hora</label><output id="o-hour"></output><input type="range" id="hour" min="5" max="22" step=".05"></div>
+      <div class="r"><svg class="i" aria-hidden="true"><use href="#i-az"/></svg><label for="az" data-i18n="l.az">Dirección</label><output id="o-az"></output><input type="range" id="az" min="-180" max="180" step="1"></div>
+      <div class="r"><svg class="i" aria-hidden="true"><use href="#i-cloud"/></svg><label for="cloud" data-i18n="l.cloud">Nubes</label><output id="o-cloud"></output><input type="range" id="cloud" min="0" max="1" step=".01"></div>
+      <div class="r"><svg class="i" aria-hidden="true"><use href="#i-power"/></svg><label for="power" data-i18n="l.power">Intensidad</label><output id="o-power"></output><input type="range" id="power" min="0" max="2" step=".01"></div>
+      <div class="r"><svg class="i" aria-hidden="true"><use href="#i-temp"/></svg><label for="temp" data-i18n="l.temp">Temperatura</label><output id="o-temp"></output><input type="range" id="temp" min="-1" max="1" step=".02"></div>
+      <div class="r"><svg class="i" aria-hidden="true"><use href="#i-fill"/></svg><label for="fill" data-i18n="l.fill">Ambiente</label><output id="o-fill"></output><input type="range" id="fill" min="0" max="2" step=".01"></div>
+      <div class="r"><svg class="i" aria-hidden="true"><use href="#i-spot"/></svg><label for="spot" data-i18n="l.spot">Foco cálido</label><output id="o-spot"></output><input type="range" id="spot" min="0" max="1" step=".01"></div>
+      <div class="r"><svg class="i" aria-hidden="true"><use href="#i-blur"/></svg><label for="blur" data-i18n="l.blur">Desenfoque</label><output id="o-blur"></output><input type="range" id="blur" min="0" max="1" step=".01"></div>
+    </section>
   </div>
   <footer>
-    <a id="made" href="https://oh-valentino.com/lab" target="_blank" rel="noopener"><img src="assets/oh-valentino.png" width="24" height="29" alt="">Made by Oh! Valentino</a>
-    <button id="logOpen" aria-haspopup="dialog">Log</button>
+    <a id="made" href="https://oh-valentino.com/lab" target="_blank" rel="noopener"><img src="assets/oh-valentino.png" width="22" height="27" alt="">Made by Oh! Valentino</a>
+    <button id="logOpen" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#i-log"/></svg><span>Log</span></button>
     <div id="langs" role="group" data-i18n-aria="language" aria-label="Idioma"></div>
   </footer>
 </aside>
 
 <dialog id="log" aria-labelledby="logTitle">
-  <header><img src="assets/icon-192.png" width="52" height="52" alt=""><h2 id="logTitle" data-i18n="logTitle">Log del proyecto</h2><button id="logClose" data-i18n="close">Cerrar</button></header>
+  <header><img src="assets/icon-192.png" width="40" height="40" alt=""><h2 id="logTitle" data-i18n="logTitle">Log del proyecto</h2><button id="logClose" data-i18n-aria="close" aria-label="Cerrar"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
   <div id="logList"></div>
 </dialog>
 <script type="module" src="js/main.js"></script>
