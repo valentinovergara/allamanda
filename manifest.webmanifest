@@ -1,0 +1,27 @@
+{
+  "name": "Allamanda viva",
+  "short_name": "Allamanda",
+  "description": "Una Allamanda cathartica 3D e interactiva: hazla crecer, florecer, cambia sus colores y su luz, y revélala como una foto.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0d0e0a",
+  "theme_color": "#0d0e0a",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

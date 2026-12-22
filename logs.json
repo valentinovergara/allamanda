@@ -1,0 +1,26 @@
+[
+  {"version":"1.0.0","date":"2026-12-22",
+   "title":{"es":"Lista para publicar","en":"Ready to publish","pt":"Pronta para publicar"},
+   "notes":{
+    "es":["Ícono 3D de la flor.","Interfaz en negro, blanco y verde oliva, con Google Sans.","Español, inglés y portugués según el país.","Este log del proyecto."],
+    "en":["3D flower icon.","Black, white and olive interface, set in Google Sans.","Spanish, English and Portuguese depending on the country.","This project log."],
+    "pt":["Ícone 3D da flor.","Interface em preto, branco e verde-oliva, com Google Sans.","Espanhol, inglês e português conforme o país.","Este log do projeto."]}},
+  {"version":"0.3.0","date":"2026-12-22",
+   "title":{"es":"Pétalos reales","en":"Real petals","pt":"Pétalas reais"},
+   "notes":{
+    "es":["Textura de los pétalos tomada de una flor real de mi jardín.","Pétalos superpuestos que ya no se atraviesan.","Gotas de rocío transparentes.","Cielo nublado y control de nubes."],
+    "en":["Petal texture taken from a real flower in my garden.","Overlapping petals that no longer cut through each other.","Transparent dew drops.","Overcast sky and a cloud control."],
+    "pt":["Textura das pétalas tirada de uma flor real do meu jardim.","Pétalas sobrepostas que não se atravessam mais.","Gotas de orvalho transparentes.","Céu nublado e controle de nuvens."]}},
+  {"version":"0.2.0","date":"2026-12-22",
+   "title":{"es":"Modo foto","en":"Photo mode","pt":"Modo foto"},
+   "notes":{
+    "es":["Modo foto que acumula 240 muestras de luz.","Jardín con pasto y arbustos en 3D.","La variedad rosa y violeta de mi jardín, con flores de cuatro pétalos."],
+    "en":["Photo mode that builds up 240 light samples.","Garden with 3D grass and shrubs.","The pink and violet variety from my garden, with four-petaled flowers."],
+    "pt":["Modo foto que acumula 240 amostras de luz.","Jardim com grama e arbustos em 3D.","A variedade rosa e violeta do meu jardim, com flores de quatro pétalas."]}},
+  {"version":"0.1.0","date":"2026-12-22",
+   "title":{"es":"Primer brote","en":"First sprout","pt":"Primeiro broto"},
+   "notes":{
+    "es":["Enredadera 3D con floración, crecimiento, color, viento y luz ajustables.","Arco, obelisco y celosía."],
+    "en":["3D vine with adjustable bloom, growth, color, wind and light.","Arch, obelisk and trellis."],
+    "pt":["Trepadeira 3D com floração, crescimento, cor, vento e luz ajustáveis.","Arco, obelisco e treliça."]}}
+]

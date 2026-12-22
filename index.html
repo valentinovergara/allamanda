@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Allamanda viva</title>
+<meta name="description" content="Una Allamanda cathartica 3D e interactiva: hazla crecer, florecer, cambia sus colores y su luz, y revélala como una foto.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0d0e0a">
+<meta name="author" content="Oh! Valentino">
+<link rel="canonical" href="https://valentinovergara.github.io/allamanda/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Allamanda viva">
+<meta property="og:description" content="Una Allamanda cathartica 3D e interactiva: hazla crecer, florecer, cambia sus colores y su luz, y revélala como una foto.">
+<meta property="og:url" content="https://valentinovergara.github.io/allamanda/">
+<meta property="og:image" content="https://valentinovergara.github.io/allamanda/assets/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="assets/fonts/google-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="view" data-i18n-aria="scene" aria-label="Escena 3D de una enredadera Allamanda cathartica. Arrastra para rotar."></canvas>
+<p id="msg" data-i18n="loading">Sembrando la enredadera…</p>
+<div id="cams">
+  <button id="cGen" data-i18n="general">Vista general</button>
+  <button id="cFlor" data-i18n="closeup">Flor de cerca</button>
+  <button id="cGiro" aria-pressed="false" data-i18n="spin">Girar</button>
+  <button id="cFoto" aria-pressed="false" data-i18n="photo">Modo foto</button>
+  <button id="cSave" hidden data-i18n="save">Guardar imagen</button>
+</div>
+
+<aside id="panel" data-tab="planta" data-i18n-aria="controls" aria-label="Controles">
+  <div id="scroll">
+  <h1>Allamanda cathartica</h1>
+  <div id="tabs"><button data-t="planta" aria-pressed="true" data-i18n="plant">Planta</button><button data-t="color" aria-pressed="false" data-i18n="color">Color</button><button data-t="luz" aria-pressed="false" data-i18n="light">Luz</button></div>
+  <section class="planta">
+    <h2 data-i18n="plant">Planta</h2>
+    <div class="r"><label for="bloom" data-i18n="l.bloom">Floración</label><output id="o-bloom"></output><input type="range" id="bloom" min="0" max="1" step=".002"></div>
+    <div class="r"><label for="growth" data-i18n="l.growth">Crecimiento</label><output id="o-growth"></output><input type="range" id="growth" min="0.02" max="1" step=".002"></div>
+    <div class="row"><button class="go" id="play" data-i18n="play">Ver crecer y florecer</button></div>
+    <div class="r"><label for="abund" data-i18n="l.abund">Cantidad de flores</label><output id="o-abund"></output><input type="range" id="abund" min="0" max="1" step=".01"></div>
+    <div class="r"><label for="lush" data-i18n="l.lush">Frondosidad</label><output id="o-lush"></output><input type="range" id="lush" min=".15" max="1" step=".01"></div>
+    <div class="r"><label for="wind" data-i18n="l.wind">Viento</label><output id="o-wind"></output><input type="range" id="wind" min="0" max="1" step=".01"></div>
+    <div class="r"><label for="dew" data-i18n="l.dew">Rocío</label><output id="o-dew"></output><input type="range" id="dew" min="0" max="1" step=".01"></div>
+    <div class="row" id="support" role="group" data-i18n-aria="support" aria-label="Soporte"><button data-v="arco" data-i18n="arch">Arco</button><button data-v="obelisco" data-i18n="obelisk">Obelisco</button><button data-v="celosia" data-i18n="trellis">Celosía</button></div>
+    <div class="row"><button id="seed" data-i18n="newPlant">Generar otra planta</button></div>
+  </section>
+  <section class="color">
+    <h2 data-i18n="color">Color</h2>
+    <div id="sw" role="group" data-i18n-aria="varieties" aria-label="Variedades"></div>
+    <p id="swn"></p>
+    <div class="pick">
+      <label><span data-i18n="petals">Pétalos</span><input type="color" id="petal"></label>
+      <label><span data-i18n="edge">Borde</span><input type="color" id="edge"></label>
+      <label><span data-i18n="throat">Garganta</span><input type="color" id="throat"></label>
+      <label><span data-i18n="leaves">Follaje</span><input type="color" id="leaf"></label>
+    </div>
+  </section>
+  <section class="luz">
+    <h2 data-i18n="lightEnv">Luz y entorno</h2>
+    <div class="row" id="env" role="group" data-i18n-aria="env" aria-label="Entorno"><button data-v="jardin" data-i18n="garden">Jardín</button><button data-v="estudio" data-i18n="studio">Estudio</button></div>
+    <div class="row" id="moods" role="group" data-i18n-aria="moods" aria-label="Momentos"><button data-h="13" data-c=".8" data-i18n="overcast">Nublado</button><button data-h="11" data-c=".1" data-i18n="sunny">Pleno sol</button><button data-h="6.7" data-c=".3" data-i18n="dawn">Amanecer</button><button data-h="17" data-c=".12" data-i18n="golden">Hora dorada</button><button data-h="21" data-c=".3" data-i18n="night">Noche</button></div>
+    <div class="r"><label for="hour" data-i18n="l.hour">Hora del día</label><output id="o-hour"></output><input type="range" id="hour" min="5" max="22" step=".05"></div>
+    <div class="r"><label for="az" data-i18n="l.az">Dirección de la luz</label><output id="o-az"></output><input type="range" id="az" min="-180" max="180" step="1"></div>
+    <div class="r"><label for="cloud" data-i18n="l.cloud">Nubes</label><output id="o-cloud"></output><input type="range" id="cloud" min="0" max="1" step=".01"></div>
+    <div class="r"><label for="power" data-i18n="l.power">Intensidad</label><output id="o-power"></output><input type="range" id="power" min="0" max="2" step=".01"></div>
+    <div class="r"><label for="temp" data-i18n="l.temp">Temperatura</label><output id="o-temp"></output><input type="range" id="temp" min="-1" max="1" step=".02"></div>
+    <div class="r"><label for="fill" data-i18n="l.fill">Luz ambiente</label><output id="o-fill"></output><input type="range" id="fill" min="0" max="2" step=".01"></div>
+    <div class="r"><label for="spot" data-i18n="l.spot">Foco cálido</label><output id="o-spot"></output><input type="range" id="spot" min="0" max="1" step=".01"></div>
+    <div class="r"><label for="blur" data-i18n="l.blur">Desenfoque al acercar</label><output id="o-blur"></output><input type="range" id="blur" min="0" max="1" step=".01"></div>
+  </section>
+  </div>
+  <footer>
+    <a id="made" href="https://oh-valentino.com/lab" target="_blank" rel="noopener"><img src="assets/oh-valentino.png" width="24" height="29" alt="">Made by Oh! Valentino</a>
+    <button id="logOpen" aria-haspopup="dialog">Log</button>
+    <div id="langs" role="group" data-i18n-aria="language" aria-label="Idioma"></div>
+  </footer>
+</aside>
+
+<dialog id="log" aria-labelledby="logTitle">
+  <header><img src="assets/icon-192.png" width="52" height="52" alt=""><h2 id="logTitle" data-i18n="logTitle">Log del proyecto</h2><button id="logClose" data-i18n="close">Cerrar</button></header>
+  <div id="logList"></div>
+</dialog>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
